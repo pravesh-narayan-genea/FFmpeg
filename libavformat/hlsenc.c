@@ -1215,6 +1215,13 @@ static int hls_append_segment(struct AVFormatContext *s, HLSContext *hls,
 
     vs->last_segment = en;
 
+    /** Add new segment data to opaque */
+    SegmentInfo_t *segment_info = (SegmentInfo_t *)av_malloc(sizeof(*segment_info));
+    segment_info->duration = duration;
+    segment_info->filename = av_strdup(en->filename);
+    segment_info->sub_filename = av_strdup(en->sub_filename);
+    s->opaque = segment_info;
+
     // EVENT or VOD playlists imply sliding window cannot be used
     if (hls->pl_type != PLAYLIST_TYPE_NONE)
         hls->max_nb_segments = 0;
