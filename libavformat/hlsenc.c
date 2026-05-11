@@ -1216,11 +1216,48 @@ static int hls_append_segment(struct AVFormatContext *s, HLSContext *hls,
     vs->last_segment = en;
 
     /** Add new segment data to opaque */
-    SegmentInfo_t *segment_info = (SegmentInfo_t *)av_malloc(sizeof(*segment_info));
+    if (s->opaque) {
+        SegmentInfo_t *old_info = (SegmentInfo_t *)s->opaque;
+
+        av_freep(&old_info->filename);
+        av_freep(&old_info->sub_filename);
+        av_freep(&s->opaque);
+    }
+
+    /* Allocate structure */
+    segment_info = av_mallocz(sizeof(*segment_info));
+    if (!segment_info) {
+        return AVERROR(ENOMEM);
+    }
+
+    /* Copy values */
     segment_info->duration = duration;
-    segment_info->filename = av_strdup(en->filename);
-    segment_info->sub_filename = av_strdup(en->sub_filename);
-    s->opaque = segment_info;
+
+    /* Duplicate filename */
+    if (en->filename) {
+        segment_info->filename = av_strdup(en->filename);
+
+        if (!segment_info->filename) {
+            av_free(segment_info);
+            return AVERROR(ENOMEM);
+        }
+    }
+
+    /* Duplicate sub filename */
+    if (en->sub_filename) {
+        segment_info->sub_filename = av_strdup(en->sub_filename);
+
+        if (!segment_info->sub_filename) {
+            av_freep(&segment_info->filename);
+            av_free(segment_info);
+            return AVERROR(ENOMEM);
+        }
+    }
+
+    /* Store in opaque */
+    s->opaque = (void *) segment_info;
+    av_log(hls, AV_LOG_INFO, "Appended segment: filename=%s, duration=%.3f, size=%"PRId64"\n",
+           en->filename, en->duration, en->size);
 
     // EVENT or VOD playlists imply sliding window cannot be used
     if (hls->pl_type != PLAYLIST_TYPE_NONE)
