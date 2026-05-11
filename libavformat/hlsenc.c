@@ -1148,6 +1148,7 @@ static int hls_append_segment(struct AVFormatContext *s, HLSContext *hls,
 {
     HLSSegment *en = av_malloc(sizeof(*en));
     const char  *filename;
+    SegmentInfo_t *segment_info;
     int byterange_mode = (hls->flags & HLS_SINGLE_FILE) || (hls->max_seg_size > 0);
     int ret;
 
@@ -1234,24 +1235,18 @@ static int hls_append_segment(struct AVFormatContext *s, HLSContext *hls,
     segment_info->duration = duration;
 
     /* Duplicate filename */
-    if (en->filename) {
-        segment_info->filename = av_strdup(en->filename);
-
-        if (!segment_info->filename) {
-            av_free(segment_info);
-            return AVERROR(ENOMEM);
-        }
+    segment_info->filename = av_strdup(en->filename);
+    if (!segment_info->filename) {
+        av_free(segment_info);
+        return AVERROR(ENOMEM);
     }
 
     /* Duplicate sub filename */
-    if (en->sub_filename) {
-        segment_info->sub_filename = av_strdup(en->sub_filename);
-
-        if (!segment_info->sub_filename) {
-            av_freep(&segment_info->filename);
-            av_free(segment_info);
-            return AVERROR(ENOMEM);
-        }
+    segment_info->sub_filename = av_strdup(en->sub_filename);
+    if (!segment_info->sub_filename) {
+        av_freep(&segment_info->filename);
+        av_free(segment_info);
+        return AVERROR(ENOMEM);
     }
 
     /* Store in opaque */
