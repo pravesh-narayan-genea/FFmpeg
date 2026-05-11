@@ -74,6 +74,12 @@ typedef enum {
 #define BUFSIZE (16 * 1024)
 #define POSTFIX_PATTERN "_%d"
 
+typedef struct SegmentInfo_t {
+    char filename[MAX_URL_SIZE];
+    char sub_filename[MAX_URL_SIZE];
+    double duration; /* in seconds */
+} SegmentInfo_t;
+
 typedef struct HLSSegment {
     char filename[MAX_URL_SIZE];
     char sub_filename[MAX_URL_SIZE];
